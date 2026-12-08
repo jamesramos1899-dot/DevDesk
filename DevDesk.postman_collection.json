@@ -1,0 +1,129 @@
+{
+  "info": {
+    "name": "DevDesk API",
+    "description": "Run one of the Login requests first; its test script stores the JWT in the {{token}} collection variable.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5251/api" },
+    { "key": "token", "value": "" },
+    { "key": "ticketId", "value": "1" }
+  ],
+  "event": [],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login as Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"admin@devdesk.local\",\n  \"password\": \"Password@123\"\n}" },
+            "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Login as Technician",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"tech@devdesk.local\",\n  \"password\": \"Password@123\"\n}" },
+            "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Login as Employee",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"employee@devdesk.local\",\n  \"password\": \"Password@123\"\n}" },
+            "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Register employee",
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 200) pm.collectionVariables.set('token', pm.response.json().token);"] } }],
+          "request": { "auth": { "type": "noauth" }, "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Jane Doe\",\n  \"email\": \"jane.doe@example.com\",\n  \"password\": \"Password@123\",\n  \"department\": \"Marketing\",\n  \"phoneNumber\": \"555-0100\"\n}" },
+            "url": "{{baseUrl}}/auth/register" }
+        },
+        { "name": "Me", "request": { "method": "GET", "url": "{{baseUrl}}/auth/me" } }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "item": [
+        { "name": "List tickets (filtered)", "request": { "method": "GET", "url": { "raw": "{{baseUrl}}/tickets?scope=open&page=1&pageSize=20", "host": ["{{baseUrl}}"], "path": ["tickets"],
+          "query": [{ "key": "scope", "value": "open" }, { "key": "page", "value": "1" }, { "key": "pageSize", "value": "20" }] } } },
+        { "name": "Get ticket", "request": { "method": "GET", "url": "{{baseUrl}}/tickets/{{ticketId}}" } },
+        {
+          "name": "Create ticket (employee)",
+          "event": [{ "listen": "test", "script": { "exec": ["if (pm.response.code === 201) pm.collectionVariables.set('ticketId', pm.response.json().id);"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Laptop battery drains quickly\",\n  \"description\": \"Battery goes from 100% to 20% in about an hour.\",\n  \"categoryId\": 1,\n  \"priority\": \"Medium\"\n}" },
+            "url": "{{baseUrl}}/tickets" }
+        },
+        {
+          "name": "Edit pending ticket (employee)",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"title\": \"Laptop battery drains very quickly\",\n  \"description\": \"Battery goes from 100% to 10% in under an hour.\",\n  \"categoryId\": 1,\n  \"priority\": \"High\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}" }
+        },
+        { "name": "Cancel pending ticket (employee)", "request": { "method": "POST", "url": "{{baseUrl}}/tickets/{{ticketId}}/cancel" } },
+        {
+          "name": "Assign ticket (admin)",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"technicianId\": 2\n}" }, "url": "{{baseUrl}}/tickets/{{ticketId}}/assign" }
+        },
+        {
+          "name": "Update status (technician/admin)",
+          "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"Resolved\",\n  \"solution\": \"Recalibrated the battery and updated the BIOS.\",\n  \"remark\": \"Please confirm it works now.\"\n}" },
+            "url": "{{baseUrl}}/tickets/{{ticketId}}/status" }
+        },
+        {
+          "name": "Add remark",
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"message\": \"Thanks, I will test it this afternoon.\"\n}" }, "url": "{{baseUrl}}/tickets/{{ticketId}}/remarks" }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        { "name": "List categories", "request": { "method": "GET", "url": "{{baseUrl}}/categories?includeInactive=true" } },
+        { "name": "Create category (admin)", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"name\": \"Security\",\n  \"description\": \"Phishing, malware and suspicious activity\",\n  \"isActive\": true\n}" }, "url": "{{baseUrl}}/categories" } },
+        { "name": "Update category (admin)", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"name\": \"Other\",\n  \"description\": \"Anything else\",\n  \"isActive\": true\n}" }, "url": "{{baseUrl}}/categories/6" } },
+        { "name": "Delete category (admin)", "request": { "method": "DELETE", "url": "{{baseUrl}}/categories/6" } }
+      ]
+    },
+    {
+      "name": "Users (admin)",
+      "item": [
+        { "name": "List users", "request": { "method": "GET", "url": "{{baseUrl}}/users?role=Technician" } },
+        { "name": "Technicians with workload", "request": { "method": "GET", "url": "{{baseUrl}}/users/technicians" } },
+        { "name": "Create technician", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Nick Network\",\n  \"email\": \"nick@devdesk.local\",\n  \"password\": \"Password@123\",\n  \"role\": \"Technician\",\n  \"department\": \"IT\",\n  \"specialization\": \"Networking\"\n}" }, "url": "{{baseUrl}}/users" } },
+        { "name": "Update user", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Mark Manager\",\n  \"email\": \"mark@devdesk.local\",\n  \"role\": \"Employee\",\n  \"department\": \"Sales\",\n  \"phoneNumber\": null,\n  \"specialization\": null,\n  \"isActive\": true,\n  \"newPassword\": null\n}" }, "url": "{{baseUrl}}/users/5" } },
+        { "name": "Delete / deactivate user", "request": { "method": "DELETE", "url": "{{baseUrl}}/users/5" } }
+      ]
+    },
+    {
+      "name": "Dashboard & reports",
+      "item": [
+        { "name": "Admin stats", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/stats" } },
+        { "name": "My stats", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/my-stats" } },
+        { "name": "Report", "request": { "method": "GET", "url": "{{baseUrl}}/dashboard/report?from=2026-01-01&to=2026-12-31" } }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        { "name": "Get profile", "request": { "method": "GET", "url": "{{baseUrl}}/profile" } },
+        { "name": "Update profile", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Eve Employee\",\n  \"department\": \"Finance\",\n  \"phoneNumber\": \"555-0123\",\n  \"specialization\": null\n}" }, "url": "{{baseUrl}}/profile" } },
+        { "name": "Change password", "request": { "method": "PUT", "header": [{ "key": "Content-Type", "value": "application/json" }],
+          "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"Password@123\",\n  \"newPassword\": \"NewPassword@123\"\n}" }, "url": "{{baseUrl}}/profile/password" } }
+      ]
+    }
+  ]
+}

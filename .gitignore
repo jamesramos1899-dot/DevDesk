@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local secrets – the dev JWT key lives here; use user-secrets or env vars in real deployments
+DevDesk/appsettings.Development.json
+
+# Node / Vite
+node_modules/
+dist/
+.env.local
